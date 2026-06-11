@@ -39,25 +39,25 @@ Ingest payload:
 ## Setup
 
 ```bash
-npm install
+pnpm install
 
 # 1. Create the D1 database, then paste the returned id into wrangler.toml
-npx wrangler d1 create well_power
+pnpm wrangler d1 create well_power
 
 # 2. Create tables (local + remote)
-npm run db:init:local
-npm run db:init:remote
+pnpm run db:init:local
+pnpm run db:init:remote
 
 # 3. Set the ingest token (production secret)
-npx wrangler secret put INGEST_TOKEN
+pnpm wrangler secret put INGEST_TOKEN
 
 # 4. Local dev
 cp .dev.vars.example .dev.vars      # set a local INGEST_TOKEN
-npm run db:seed:local               # optional synthetic data
-npm run dev
+pnpm run db:seed:local               # optional synthetic data
+pnpm dev
 
 # 5. Deploy
-npm run deploy
+pnpm run deploy
 ```
 
 ## Home Assistant
