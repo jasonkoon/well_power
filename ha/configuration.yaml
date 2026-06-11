@@ -34,8 +34,8 @@ template:
 # cycling so the server's per-minute kWh integration is accurate.
 sensor:
   - platform: statistics
-    name: "Upper Well Power Avg 1m"
-    unique_id: upper_well_power_avg_1m
+    name: "Upper Well Avg Power 1min"
+    unique_id: upper_well_avg_power_1min
     entity_id: sensor.upper_well_power
     state_characteristic: mean
     max_age:
@@ -43,8 +43,8 @@ sensor:
     sampling_size: 120          # plenty for sub-second sensor updates
 
   - platform: statistics
-    name: "Lower Well Power Avg 1m"
-    unique_id: lower_well_power_avg_1m
+    name: "Lower Well Avg Power 1min"
+    unique_id: lower_well_avg_power_1min
     entity_id: sensor.lower_well_power
     state_characteristic: mean
     max_age:
@@ -62,8 +62,8 @@ rest_command:
     payload: >
       {
         "readings": [
-          { "well_id": "upper_well", "power_w": {{ states('sensor.upper_well_power_avg_1m') | float(0) }} },
-          { "well_id": "lower_well", "power_w": {{ states('sensor.lower_well_power_avg_1m') | float(0) }} }
+          { "well_id": "upper_well", "power_w": {{ states('sensor.upper_well_avg_power_1min') | float(0) }} },
+          { "well_id": "lower_well", "power_w": {{ states('sensor.lower_well_avg_power_1min') | float(0) }} }
         ]
       }
 
