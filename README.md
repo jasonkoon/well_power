@@ -20,6 +20,7 @@ Neighbors ──────GET / (public page)───────────
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
 | POST | `/api/ingest` | `Bearer INGEST_TOKEN` | Push readings (batch) |
+| GET | `/api/health` | public | Liveness + D1 check (200 ok / 503) |
 | GET | `/api/wells` | public | List wells + display names |
 | GET | `/api/readings?from=&to=&well=&bucket=` | public | Bucketed series + kWh |
 | GET | `/` | public | Graph page |

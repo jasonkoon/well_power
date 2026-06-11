@@ -61,6 +61,20 @@ app.post("/api/ingest", async (c) => {
 // --- Wells list (public) ----------------------------------------------------
 app.get("/api/wells", (c) => c.json({ wells: WELLS }));
 
+// --- Health check (public) --------------------------------------------------
+// Confirms the Worker is reachable and D1 is responding.
+app.get("/api/health", async (c) => {
+  let db = false;
+  try {
+    await c.env.DB.prepare("SELECT 1").first();
+    db = true;
+  } catch {
+    db = false;
+  }
+  const status = db ? 200 : 503;
+  return c.json({ ok: db, db, time: Math.floor(Date.now() / 1000) }, status);
+});
+
 // --- Readings (public) ------------------------------------------------------
 // /api/readings?from=<sec>&to=<sec>&well=all|upper_well&bucket=<sec>
 app.get("/api/readings", async (c) => {
