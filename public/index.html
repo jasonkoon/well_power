@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Well Power Monitor</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --border: #334155;
+        --accent: #38bdf8;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      header {
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid var(--border);
+      }
+      h1 { margin: 0; font-size: 1.25rem; }
+      .sub { color: var(--muted); font-size: 0.85rem; margin-top: 0.25rem; }
+      main { padding: 1.25rem; max-width: 1100px; margin: 0 auto; }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        align-items: center;
+        margin-bottom: 1rem;
+      }
+      .controls > * { display: flex; gap: 0.4rem; align-items: center; }
+      label { color: var(--muted); font-size: 0.8rem; }
+      select, input[type="date"], button {
+        background: var(--card);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 0.4rem 0.6rem;
+        font-size: 0.9rem;
+      }
+      button { cursor: pointer; }
+      button:hover { border-color: var(--accent); }
+      button.active { border-color: var(--accent); color: var(--accent); }
+      .presets { gap: 0.3rem; }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 1rem;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+      }
+      .stat { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem 1rem; }
+      .stat .k { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+      .stat .v { font-size: 1.4rem; font-weight: 600; margin-top: 0.2rem; }
+      #chartWrap { height: 420px; }
+      .empty { color: var(--muted); text-align: center; padding: 3rem 0; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Well Power Monitor</h1>
+      <div class="sub">Shared pump power usage</div>
+    </header>
+    <main>
+      <div class="controls">
+        <div class="presets" id="presets">
+          <button data-hours="24">24h</button>
+          <button data-hours="168">7d</button>
+          <button data-hours="720">30d</button>
+        </div>
+        <div>
+          <label for="from">From</label>
+          <input type="date" id="from" />
+        </div>
+        <div>
+          <label for="to">To</label>
+          <input type="date" id="to" />
+        </div>
+        <div>
+          <label for="well">Well</label>
+          <select id="well">
+            <option value="all">All (separate)</option>
+            <option value="__combined">Combined total</option>
+          </select>
+        </div>
+        <button id="refresh">Refresh</button>
+      </div>
+
+      <div class="stats" id="stats"></div>
+
+      <div class="card">
+        <div id="chartWrap"><canvas id="chart"></canvas></div>
+        <div class="empty" id="empty" style="display:none">No data for this range.</div>
+      </div>
+    </main>
+
+    <script>
+      const fmt = (n, d = 1) => Number(n).toLocaleString(undefined, { maximumFractionDigits: d });
+      let chart;
+      let wellsMeta = [];
+
+      async function loadWells() {
+        const r = await fetch("/api/wells");
+        const j = await r.json();
+        wellsMeta = j.wells;
+        const sel = document.getElementById("well");
+        for (const w of wellsMeta) {
+          const o = document.createElement("option");
+          o.value = w.id;
+          o.textContent = w.name;
+          sel.appendChild(o);
+        }
+      }
+
+      function dateToSec(value, endOfDay = false) {
+        const d = new Date(value + "T00:00:00");
+        if (endOfDay) d.setHours(23, 59, 59, 999);
+        return Math.floor(d.getTime() / 1000);
+      }
+
+      function setPresetRange(hours) {
+        const now = new Date();
+        const from = new Date(now.getTime() - hours * 3600 * 1000);
+        document.getElementById("to").value = now.toISOString().slice(0, 10);
+        document.getElementById("from").value = from.toISOString().slice(0, 10);
+      }
+
+      async function load() {
+        const fromVal = document.getElementById("from").value;
+        const toVal = document.getElementById("to").value;
+        if (!fromVal || !toVal) return;
+        const from = dateToSec(fromVal);
+        const to = dateToSec(toVal, true);
+        const wellSel = document.getElementById("well").value;
+        const apiWell = wellSel === "__combined" ? "all" : wellSel;
+
+        const url = `/api/readings?from=${from}&to=${to}&well=${apiWell}`;
+        const r = await fetch(url);
+        const j = await r.json();
+        render(j, wellSel === "__combined");
+      }
+
+      function colorFor(wellId) {
+        return wellsMeta.find((w) => w.id === wellId)?.color || "#38bdf8";
+      }
+
+      function render(data, combined) {
+        const series = data.series || [];
+        const hasData = series.some((s) => s.points.length > 0);
+        document.getElementById("empty").style.display = hasData ? "none" : "block";
+
+        let datasets = [];
+        let stats = [];
+
+        if (combined && series.length > 1) {
+          // Merge buckets across wells into one combined line.
+          const map = new Map();
+          for (const s of series) {
+            for (const p of s.points) {
+              map.set(p.bucket, (map.get(p.bucket) || 0) + p.avg_w);
+            }
+          }
+          const pts = [...map.entries()]
+            .sort((a, b) => a[0] - b[0])
+            .map(([bucket, w]) => ({ x: bucket * 1000, y: w }));
+          datasets.push({
+            label: "Combined",
+            data: pts,
+            borderColor: "#38bdf8",
+            backgroundColor: "#38bdf833",
+            tension: 0.2,
+            pointRadius: 0,
+            fill: true,
+          });
+          const totalKwh = series.reduce((s, x) => s + x.kwh, 0);
+          const peak = pts.reduce((m, p) => Math.max(m, p.y), 0);
+          stats = [
+            ["Total Energy", fmt(totalKwh, 2) + " kWh"],
+            ["Peak Power", fmt(peak, 0) + " W"],
+          ];
+        } else {
+          for (const s of series) {
+            const c = colorFor(s.well_id);
+            datasets.push({
+              label: s.name,
+              data: s.points.map((p) => ({ x: p.bucket * 1000, y: p.avg_w })),
+              borderColor: c,
+              backgroundColor: c + "33",
+              tension: 0.2,
+              pointRadius: 0,
+              fill: false,
+            });
+            const peak = s.points.reduce((m, p) => Math.max(m, p.avg_w), 0);
+            stats.push([s.name + " Energy", fmt(s.kwh, 2) + " kWh"]);
+            stats.push([s.name + " Peak", fmt(peak, 0) + " W"]);
+          }
+        }
+
+        // Stats cards
+        const statsEl = document.getElementById("stats");
+        statsEl.innerHTML = stats
+          .map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`)
+          .join("");
+
+        // Chart
+        const ctx = document.getElementById("chart");
+        if (chart) chart.destroy();
+        chart = new Chart(ctx, {
+          type: "line",
+          data: { datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            scales: {
+              x: { type: "time", time: { tooltipFormat: "PPpp" }, grid: { color: "#33415544" }, ticks: { color: "#94a3b8" } },
+              y: { title: { display: true, text: "Power (W)", color: "#94a3b8" }, grid: { color: "#33415544" }, ticks: { color: "#94a3b8" }, beginAtZero: true },
+            },
+            plugins: {
+              legend: { labels: { color: "#e2e8f0" } },
+              tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${fmt(c.parsed.y, 0)} W` } },
+            },
+          },
+        });
+      }
+
+      document.getElementById("presets").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-hours]");
+        if (!btn) return;
+        [...document.querySelectorAll("#presets button")].forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        setPresetRange(Number(btn.dataset.hours));
+        load();
+      });
+      document.getElementById("refresh").addEventListener("click", load);
+      document.getElementById("well").addEventListener("change", load);
+      ["from", "to"].forEach((id) =>
+        document.getElementById(id).addEventListener("change", load),
+      );
+
+      (async () => {
+        await loadWells();
+        setPresetRange(24);
+        document.querySelector('#presets button[data-hours="24"]').classList.add("active");
+        await load();
+      })();
+    </script>
+  </body>
+</html>

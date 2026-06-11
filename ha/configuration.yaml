@@ -1,0 +1,52 @@
+# --- Home Assistant: push well power to Cloudflare Worker -------------------
+#
+# 1. Create a Long-lived token on the Worker side (this is YOUR token, any
+#    random string). Set it on the Worker with:  wrangler secret put INGEST_TOKEN
+# 2. Store the SAME value in HA secrets.yaml as:  well_power_token: "your-token"
+# 3. Combine your two phases per well into a single template sensor, then push.
+#
+# Replace the entity ids below with your actual combined-phase sensors.
+
+# ---- Template sensors: sum the two phases of each well --------------------
+template:
+  - sensor:
+      - name: "North Well Power"
+        unique_id: north_well_power
+        unit_of_measurement: "W"
+        device_class: power
+        state: >
+          {{ (states('sensor.em_channel_1_power') | float(0))
+           + (states('sensor.em_channel_2_power') | float(0)) }}
+
+      - name: "South Well Power"
+        unique_id: south_well_power
+        unit_of_measurement: "W"
+        device_class: power
+        state: >
+          {{ (states('sensor.em2_channel_1_power') | float(0))
+           + (states('sensor.em2_channel_2_power') | float(0)) }}
+
+# ---- REST command: POST a batch to the Worker -----------------------------
+rest_command:
+  push_well_power:
+    url: "https://well-power.<your-subdomain>.workers.dev/api/ingest"
+    method: POST
+    headers:
+      Authorization: !secret well_power_token_header   # "Bearer your-token"
+      Content-Type: application/json
+    payload: >
+      {
+        "readings": [
+          { "well_id": "north_well", "power_w": {{ states('sensor.north_well_power') | float(0) }} },
+          { "well_id": "south_well", "power_w": {{ states('sensor.south_well_power') | float(0) }} }
+        ]
+      }
+
+# ---- Automation: push every minute ----------------------------------------
+automation:
+  - alias: "Push well power to cloud"
+    trigger:
+      - platform: time_pattern
+        minutes: "/1"
+    action:
+      - service: rest_command.push_well_power

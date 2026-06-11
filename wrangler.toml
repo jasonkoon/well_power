@@ -1,0 +1,17 @@
+name = "well-power"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+
+# Serve the static graph page from ./public
+assets = { directory = "./public", binding = "ASSETS" }
+
+[[d1_databases]]
+binding = "DB"
+database_name = "well_power"
+# Run: wrangler d1 create well_power  -> paste the returned database_id here
+database_id = "REPLACE_WITH_DATABASE_ID"
+
+# Non-secret vars. The ingest token is a SECRET, set via:
+#   wrangler secret put INGEST_TOKEN
+[vars]
+# (none required; INGEST_TOKEN comes from secrets)
