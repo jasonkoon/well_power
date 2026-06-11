@@ -3,7 +3,10 @@
 # 1. Create a Long-lived token on the Worker side (this is YOUR token, any
 #    random string). Set it on the Worker with:  wrangler secret put INGEST_TOKEN
 # 2. Store the SAME value in HA secrets.yaml as:  well_power_token: "your-token"
-# 3. Combine your two phases per well into a single template sensor, then push.
+# 3. Combine your two phases per well into a single template sensor.
+# 4. A statistics sensor averages each combined sensor over the last minute,
+#    and the automation pushes that 1-minute MEAN once per minute (more
+#    accurate kWh than an instantaneous snapshot, esp. if the pump cycles).
 #
 # Replace the entity ids below with your actual combined-phase sensors.
 
@@ -26,6 +29,28 @@ template:
           {{ (states('sensor.em2_channel_1_power') | float(0))
            + (states('sensor.em2_channel_2_power') | float(0)) }}
 
+# ---- Statistics sensors: 1-minute mean of each combined sensor ------------
+# These are what we push. mean over a 60s window smooths sub-minute pump
+# cycling so the server's per-minute kWh integration is accurate.
+sensor:
+  - platform: statistics
+    name: "Upper Well Power Avg 1m"
+    unique_id: upper_well_power_avg_1m
+    entity_id: sensor.upper_well_power
+    state_characteristic: mean
+    max_age:
+      minutes: 1
+    sampling_size: 120          # plenty for sub-second sensor updates
+
+  - platform: statistics
+    name: "Lower Well Power Avg 1m"
+    unique_id: lower_well_power_avg_1m
+    entity_id: sensor.lower_well_power
+    state_characteristic: mean
+    max_age:
+      minutes: 1
+    sampling_size: 120
+
 # ---- REST command: POST a batch to the Worker -----------------------------
 rest_command:
   push_well_power:
@@ -37,8 +62,8 @@ rest_command:
     payload: >
       {
         "readings": [
-          { "well_id": "upper_well", "power_w": {{ states('sensor.upper_well_power') | float(0) }} },
-          { "well_id": "lower_well", "power_w": {{ states('sensor.lower_well_power') | float(0) }} }
+          { "well_id": "upper_well", "power_w": {{ states('sensor.upper_well_power_avg_1m') | float(0) }} },
+          { "well_id": "lower_well", "power_w": {{ states('sensor.lower_well_power_avg_1m') | float(0) }} }
         ]
       }
 

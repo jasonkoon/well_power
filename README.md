@@ -86,7 +86,8 @@ Edit `src/wells.ts`. The `id` is the stable key sent from HA and stored in D1;
 `name` and `color` are display-only and safe to change anytime.
 
 ## Data notes
-- We store **instantaneous power (W)**; kWh is integrated server-side over the
-  selected range, so any custom date range works (unlike HA's
-  today/week/month counters that reset).
+- We store **power in watts (W)**; HA pushes the **1-minute mean** power per
+  well once per minute (a `statistics` sensor averages each combined sensor).
+  kWh is integrated server-side over the selected range, so any custom date
+  range works (unlike HA's today/week/month counters that reset).
 - A unique index on `(well_id, ts)` makes ingest idempotent per second.
