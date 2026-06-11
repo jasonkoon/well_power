@@ -56,9 +56,17 @@ cp .dev.vars.example .dev.vars      # set a local INGEST_TOKEN
 pnpm run db:seed:local               # optional synthetic data
 pnpm dev
 
-# 5. Deploy
+# 5. Deploy (also provisions the wells.kraqtronics.com custom domain + TLS)
 pnpm run deploy
 ```
+
+## Custom domain
+
+The app is served at **https://wells.kraqtronics.com**, configured via the
+`routes` block in `wrangler.toml`. Because `kraqtronics.com` is managed in
+Cloudflare, `pnpm run deploy` automatically creates the DNS record and
+provisions the TLS certificate — no manual DNS entry required. The first
+deploy may take a minute or two for the cert to go active.
 
 ## Home Assistant
 

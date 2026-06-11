@@ -5,6 +5,12 @@ compatibility_date = "2024-12-01"
 # Serve the static graph page from ./public
 assets = { directory = "./public", binding = "ASSETS" }
 
+# Custom domain. Because kraqtronics.com is managed in Cloudflare, deploying
+# auto-creates the DNS record + TLS cert. No manual DNS entry needed.
+routes = [
+  { pattern = "wells.kraqtronics.com", custom_domain = true }
+]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "well_power"

@@ -29,7 +29,7 @@ template:
 # ---- REST command: POST a batch to the Worker -----------------------------
 rest_command:
   push_well_power:
-    url: "https://well-power.<your-subdomain>.workers.dev/api/ingest"
+    url: "https://wells.kraqtronics.com/api/ingest"
     method: POST
     headers:
       Authorization: !secret well_power_token_header   # "Bearer your-token"
