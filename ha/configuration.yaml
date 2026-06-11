@@ -10,16 +10,16 @@
 # ---- Template sensors: sum the two phases of each well --------------------
 template:
   - sensor:
-      - name: "North Well Power"
-        unique_id: north_well_power
+      - name: "Upper Well Power"
+        unique_id: upper_well_power
         unit_of_measurement: "W"
         device_class: power
         state: >
           {{ (states('sensor.em_channel_1_power') | float(0))
            + (states('sensor.em_channel_2_power') | float(0)) }}
 
-      - name: "South Well Power"
-        unique_id: south_well_power
+      - name: "Lower Well Power"
+        unique_id: lower_well_power
         unit_of_measurement: "W"
         device_class: power
         state: >
@@ -37,8 +37,8 @@ rest_command:
     payload: >
       {
         "readings": [
-          { "well_id": "north_well", "power_w": {{ states('sensor.north_well_power') | float(0) }} },
-          { "well_id": "south_well", "power_w": {{ states('sensor.south_well_power') | float(0) }} }
+          { "well_id": "upper_well", "power_w": {{ states('sensor.upper_well_power') | float(0) }} },
+          { "well_id": "lower_well", "power_w": {{ states('sensor.lower_well_power') | float(0) }} }
         ]
       }
 

@@ -30,8 +30,8 @@ Neighbors ──────GET / (public page)───────────
 Ingest payload:
 ```json
 { "readings": [
-  { "well_id": "north_well", "power_w": 742.5 },
-  { "well_id": "south_well", "power_w": 0 }
+  { "well_id": "upper_well", "power_w": 742.5 },
+  { "well_id": "lower_well", "power_w": 0 }
 ] }
 ```
 `ts` is optional (defaults to server time; accepts seconds or millis).

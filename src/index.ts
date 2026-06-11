@@ -62,7 +62,7 @@ app.post("/api/ingest", async (c) => {
 app.get("/api/wells", (c) => c.json({ wells: WELLS }));
 
 // --- Readings (public) ------------------------------------------------------
-// /api/readings?from=<sec>&to=<sec>&well=all|north_well&bucket=<sec>
+// /api/readings?from=<sec>&to=<sec>&well=all|upper_well&bucket=<sec>
 app.get("/api/readings", async (c) => {
   const now = Math.floor(Date.now() / 1000);
   const from = Number(c.req.query("from")) || now - 24 * 3600;

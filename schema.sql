@@ -2,7 +2,7 @@
 
 CREATE TABLE IF NOT EXISTS readings (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
-  well_id    TEXT    NOT NULL,           -- e.g. 'north_well', 'south_well'
+  well_id    TEXT    NOT NULL,           -- e.g. 'upper_well', 'lower_well'
   ts         INTEGER NOT NULL,           -- unix epoch SECONDS (UTC)
   power_w    REAL    NOT NULL,           -- combined instantaneous power (watts)
   created_at INTEGER NOT NULL DEFAULT (unixepoch())

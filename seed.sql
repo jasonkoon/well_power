@@ -15,5 +15,5 @@ SELECT
             + (abs(random() % 120) - 60)
   END AS power_w
 FROM t
-JOIN (SELECT 'north_well' AS id, 0 AS base
-      UNION ALL SELECT 'south_well', 150) AS w;
+JOIN (SELECT 'upper_well' AS id, 0 AS base
+      UNION ALL SELECT 'lower_well', 150) AS w;

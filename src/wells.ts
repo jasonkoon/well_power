@@ -8,8 +8,8 @@ export interface Well {
 }
 
 export const WELLS: Well[] = [
-  { id: "north_well", name: "North Well", color: "#2563eb" },
-  { id: "south_well", name: "South Well", color: "#16a34a" },
+  { id: "upper_well", name: "Upper Well", color: "#2563eb" },
+  { id: "lower_well", name: "Lower Well", color: "#16a34a" },
 ];
 
 export const WELL_IDS = new Set(WELLS.map((w) => w.id));

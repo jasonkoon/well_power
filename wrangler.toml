@@ -9,7 +9,7 @@ assets = { directory = "./public", binding = "ASSETS" }
 binding = "DB"
 database_name = "well_power"
 # Run: wrangler d1 create well_power  -> paste the returned database_id here
-database_id = "REPLACE_WITH_DATABASE_ID"
+database_id = "43c78db2-1185-4fac-8c45-fe0fbafd11f8"
 
 # Non-secret vars. The ingest token is a SECRET, set via:
 #   wrangler secret put INGEST_TOKEN
